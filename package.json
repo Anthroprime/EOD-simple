@@ -30,7 +30,8 @@
     "test:gauntlet": "python3 tests/final-gauntlet.py"
   },
   "dependencies": {
-    "@netlify/blobs": "10.7.13"
+    "@netlify/blobs": "10.7.13",
+    "write-excel-file": "4.1.17"
   },
   "devDependencies": {
     "jsdom": "29.1.1"

@@ -1,7 +1,7 @@
 import { api, apiAll } from '../../api.js';
 import { esc, badge, dataTable, loading, emptyState, toast, attempt, confirmModal, modal } from '../../ui.js';
 import { renderReport } from '../report.js';
-import { M, maxAssessmentQuestions, refresh, fileToBase64, downloadText } from './shared.js';
+import { M, maxAssessmentQuestions, refresh, fileToBase64, downloadFile, downloadText } from './shared.js';
 import { installPublishedTrack, questionEditorModal } from './roles.js';
 
 /** Question Bank: modules, families, authoring, preview and import. */
@@ -14,6 +14,25 @@ export function questionScope(a) {
     : `<b>${esc(n)}</b>`;
 }
 
+
+function bindQuestionExport(button, path) {
+  button.onclick = async () => {
+    const label = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Exporting…';
+    try {
+      await attempt(async () => {
+        const file = await api(path, { timeoutMs: 60000 });
+        const bytes = Uint8Array.from(atob(file.file_base64), (c) => c.charCodeAt(0));
+        downloadFile(file.filename, bytes, file.content_type);
+        toast(`Exported ${file.total} questions with answer keys and rubrics.`, 'success');
+      });
+    } finally {
+      button.disabled = false;
+      button.textContent = label;
+    }
+  };
+}
 
 export async function modulesView(view) {
   view.innerHTML = loading();
@@ -117,6 +136,7 @@ export async function modulesView(view) {
           </select>
         </label>` : ''}
       <div class="bank-actions">
+        <button class="btn secondary" id="mv-export" title="All questions for this track, including inactive and optional questions, answer keys and rubrics">Export all to Excel</button>
         <button class="btn secondary" id="mv-import">Import (.xlsx / .csv)</button>
         <button class="btn secondary" id="mv-add">Add question</button>
         <button class="btn" id="mv-preview">Preview default assessment</button>
@@ -209,6 +229,7 @@ export async function modulesView(view) {
           so edits affect future allocations only.</p></div>
         <div class="row">
           <span class="chip">${served.length} in view</span>
+          <button class="btn secondary sm" id="served-export" title="All catalogue questions for the selected role, including answer keys and rubrics" ${served.length ? '' : 'disabled'}>Export catalogue to Excel</button>
           <button class="btn secondary sm" id="served-add">＋ Add question</button>
         </div>
       </div>
@@ -286,6 +307,8 @@ export async function modulesView(view) {
   };
   view.querySelector('#mv-add').onclick = () => addQuestionModal(bank, {}, refresh);
   view.querySelector('#mv-import').onclick = () => importQuestionsModal(refresh, bank);
+  bindQuestionExport(view.querySelector('#mv-export'), `/admin/question-bank/export?role_key=${encodeURIComponent(roleKey)}`);
+  bindQuestionExport(view.querySelector('#served-export'), `/admin/questions?format=xlsx${roleParam ? `&role_id=${encodeURIComponent(roleParam)}` : ''}`);
   for (const btn of view.querySelectorAll('[data-family]')) {
     btn.onclick = async () => {
       const out = await attempt(() => api(`/admin/question-bank/families/${encodeURIComponent(btn.dataset.family)}?role_key=${roleKey}`));

@@ -56,9 +56,9 @@ export function csvCell(v) {
   return `"${text.replace(/"/g, '""')}"`;
 }
 
-/** Save text to the user's machine without a server round-trip. */
-export function downloadText(filename, text, type = 'text/csv') {
-  const url = URL.createObjectURL(new Blob([text], { type }));
+/** Save text or binary data to the user's machine. */
+export function downloadFile(filename, data, type) {
+  const url = URL.createObjectURL(new Blob([data], { type }));
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;
@@ -66,4 +66,8 @@ export function downloadText(filename, text, type = 'text/csv') {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function downloadText(filename, text, type = 'text/csv') {
+  downloadFile(filename, text, type);
 }

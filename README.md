@@ -290,6 +290,19 @@ its families, any family opens to the questions a new one would join, and the sc
 previews a freshly generated paper. The former standalone *Question Bank* screen is
 gone; `#/questions` redirects here.
 
+### Exporting questions to Excel
+
+In **Admin → Question Bank**, select a **Track** and click **Export all to Excel**.
+The workbook includes the full module bank, even when a search hides some modules.
+For RSA, the published bank has 348 primary questions and 115 optional questions.
+Workspace additions are included too. Filter **Pool** to **Primary** and **Status**
+to **Active** to see the current primary bank.
+
+For questions maintained by role and competency, use **Export catalogue to Excel**
+in the **Role question catalogue** section. It exports the selected role or all
+roles across every page, regardless of search, type or status filters.
+Both downloads contain answer keys and assessor rubrics. Keep them private.
+
 ### Adding questions
 
 The published bank is **read-only** — it is generated from the source workbook and is

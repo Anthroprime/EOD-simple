@@ -120,13 +120,13 @@ function stubFetch({ ready = true, sent = [], createFails = null, importReport =
   };
 }
 
-async function renderModules(overrides) {
+async function renderModules(overrides, meta = {}) {
   globalThis.fetch = stubFetch(overrides);
   localStorage.setItem('ecod.token', 'test-token');
   const { state } = await import('../public/js/app.js');
   state.meta = {
     pipelineStages: [], assessmentStatuses: [], userRoles: [],
-    questionTypes: [], difficulties: [],
+    questionTypes: [], difficulties: [], ...meta,
   };
   const admin = await import('../public/js/views/admin.js');
   const view = document.getElementById('view');
@@ -146,6 +146,42 @@ test('modules view lists modules at the top level', { skip: SKIP }, async () => 
       cards.map((c) => c.querySelector('.module-key').textContent),
       ['T01', 'C01'],
     );
+  } finally { teardown(dom); }
+});
+
+test('Excel buttons download the full selected bank and the separate role catalogue', { skip: SKIP }, async (t) => {
+  const dom = setupDom();
+  try {
+    location.hash = '#/modules?bank=technology-risk-sama&role=role-1';
+    const view = await renderModules({}, {
+      moduleBanks: [{ role_key: 'databricks-rsa' }, { role_key: 'technology-risk-sama' }],
+    });
+    const urls = [];
+    const downloads = [];
+    t.mock.method(dom.window.HTMLAnchorElement.prototype, 'click', function () { downloads.push(this.download); });
+    let blob;
+    t.mock.method(URL, 'createObjectURL', (data) => { blob = data; return 'blob:test'; });
+    globalThis.fetch = async (url) => {
+      urls.push(url);
+      return { ok: true, json: async () => ({
+        filename: 'questions.xlsx', file_base64: 'UEv/', content_type: 'application/octet-stream', total: 100,
+      }) };
+    };
+    const button = view.querySelector('#mv-export');
+    const pending = button.onclick();
+    assert.equal(button.disabled, true);
+    await pending;
+    assert.equal(button.disabled, false);
+    assert.deepEqual([...new Uint8Array(await blob.arrayBuffer())], [80, 75, 255]);
+    await view.querySelector('#served-export').onclick();
+    assert.deepEqual(urls, ['/api/admin/question-bank/export?role_key=technology-risk-sama', '/api/admin/questions?format=xlsx&role_id=role-1']);
+    assert.deepEqual(downloads, ['questions.xlsx', 'questions.xlsx']);
+
+    globalThis.fetch = async () => ({ ok: false, status: 500, json: async () => ({ error: 'Export failed' }) });
+    await button.onclick();
+    assert.equal(button.disabled, false);
+    assert.equal(downloads.length, 2);
+    assert.match(document.querySelector('#toast-root').textContent, /Export failed/);
   } finally { teardown(dom); }
 });
 

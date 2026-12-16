@@ -1,6 +1,7 @@
 import {
   MAX_IMPORT_ROWS, mergeForPatch, setPublishedVisibility, importTemplateCsv, importColumnsFor, readImportPayload, A, roleKeyOf, requireBank, bankContext, ok, created, bad, notFound, conflict, unprocessable, audit, bool, bulkInsert, withLock, defaultQuestionCountForRole, roleBank, automaticSnapshotFromBank, hasStrictModuleAllocation, DEFAULT_MODULE_BANK_ROLE_KEY, generateTest, testPlan, blueprintFor, isActive, validateBankQuestion, validateBatch, promptKey, effectiveBank, composeFamilies, resolveFamily, nextAuthoredId, toStoredRecord, hydrate,
 } from './shared.mjs';
+import { exportModuleBank } from '../../../core/question-export.mjs';
 
 /** Question Bank: modules, families, plans, authoring and spreadsheet import. */
 export function questionBankRoutes(route) {
@@ -56,6 +57,13 @@ export function questionBankRoutes(route) {
       family_total: composeFamilies(questions, roleKey).length,
       optional: bank.optional ? bank.optional.summary : { total: 0, families: 0, modules: [] },
     });
+  });
+
+  route('GET', '/admin/question-bank/export', A, async ({ store, query }) => {
+    const roleKey = roleKeyOf(query);
+    const bank = requireBank(roleKey);
+    if (!bank) return bad(`No published module bank for role key "${roleKey}".`);
+    return ok(await exportModuleBank(bank, await effectiveBank(store, roleKey)));
   });
 
   // One family's questions, so an admin can review a family before adding to

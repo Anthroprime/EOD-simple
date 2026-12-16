@@ -1,6 +1,7 @@
 import {
   candidateAssessorField, trackAssessorSummary, COMPETENCY_TEXT_FIELDS, derivedCompetencyKey, A, paginate, targetLevelError, validateCompetency, validateQuestion, duplicatePromptInRole, questionCountError, normalizeQuestion, ok, created, bad, notFound, conflict, unprocessable, audit, str, num, bool, missing, bulkUpdate, bulkRemove, isTextish, textField, withLock, DEFAULT_FRAMEWORK_CONFIG, MAX_ASSESSMENT_QUESTIONS, validateFrameworkConfig, defaultQuestionCountForRole, hasStrictModuleAllocation, isCatalogueCompetency, isActive, effectiveBank,
 } from './shared.mjs';
+import { exportCatalogue } from '../../../core/question-export.mjs';
 
 /** Role tracks, competencies, the legacy question list and scoring frameworks. */
 export function trackRoutes(route) {
@@ -203,6 +204,13 @@ export function trackRoutes(route) {
     const comps = await store.list('competencies');
     const cname = Object.fromEntries(comps.map((c) => [c.id, c.name]));
     rows.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    if (query.format === 'xlsx') {
+      const roles = await store.list('roles');
+      const role = roles.find((r) => r.id === query.role_id);
+      if (query.role_id && !role) return notFound('Role not found.');
+      if (!rows.length) return bad('There are no questions to export.');
+      return ok(await exportCatalogue(rows, roles, cname, role));
+    }
     const page = paginate(rows, { ...query, limit: query.limit || 500 }, null);
     return ok({
       questions: page.rows.map((q) => ({ ...q, competency_name: cname[q.competency_id] || '' })),
